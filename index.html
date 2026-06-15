@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0a0c14">
+<title>抱好抱滿</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  /* 侘寂風：霧灰、暗沉、低彩度、有質感 */
+  --bg:#1c1b1a;--bg2:#242321;--bg3:#2e2c2a;--bg4:#383532;
+  --bd:rgba(255,255,255,.06);--bd2:rgba(255,255,255,.1);
+  --text:#d4cfc9;--muted:#7a7671;--muted2:#9e9890;
+  --up:#c0392b;--upbg:rgba(192,57,43,.12);--uptx:#e07065;
+  --dn:#27a085;--dnbg:rgba(39,160,133,.12);--dntx:#5cb8a0;
+  --blue:#7b8fa1;--bluebg:rgba(123,143,161,.12);
+  --gold:#b8923a;--goldbg:rgba(184,146,58,.1);
+  --purple:#9b8ea0;--purplebg:rgba(155,142,160,.1);
+  --r:12px;--rs:8px;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;min-height:100dvh;overflow-x:hidden;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%231c1b1a'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%23211f1e' opacity='.4'/%3E%3C/svg%3E")}
+
+/* ── TopBar ── */
+.topbar{background:rgba(10,12,20,.95);backdrop-filter:blur(20px);border-bottom:.5px solid var(--bd);padding:0 16px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:#a0524a;animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(160,82,74,.3)}50%{opacity:.6;box-shadow:0 0 0 5px rgba(160,82,74,0)}}
+.logo-text{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.ts-badge{font-size:10px;color:var(--muted);background:var(--bg3);border:.5px solid var(--bd);border-radius:20px;padding:3px 9px}
+.refresh-btn{width:34px;height:34px;border-radius:var(--rs);background:var(--bg3);border:.5px solid var(--bd);color:var(--muted2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .2s}
+.refresh-btn:active{background:var(--bg4);transform:rotate(180deg)}
+
+/* ── 指數列 ── */
+.idx-bar{background:var(--bg2);border-bottom:.5px solid var(--bd);overflow-x:auto;scrollbar-width:none;display:flex;gap:0}
+.idx-bar::-webkit-scrollbar{display:none}
+.idx-item{flex-shrink:0;padding:8px 14px;border-right:.5px solid var(--bd);min-width:100px}
+.idx-item:last-child{border-right:none}
+.idx-name{font-size:9px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px;white-space:nowrap}
+.idx-price{font-size:13px;font-weight:600}
+.idx-chg{font-size:10px;margin-top:1px}
+
+/* ── 股票 Tabs ── */
+.stock-tabs{background:var(--bg2);border-bottom:.5px solid var(--bd);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 12px}
+.stock-tabs::-webkit-scrollbar{display:none}
+.stab{flex-shrink:0;padding:10px 14px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s}
+.stab.on{color:var(--text);font-weight:600;border-bottom-color:var(--up)}
+.stab-add{flex-shrink:0;width:40px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px;cursor:pointer;border-bottom:2px solid transparent}
+
+/* ── 主體分割版型 ── */
+.main-layout{display:flex;min-height:calc(100dvh - 54px - 38px - 40px)}
+.left-panel{flex:1;min-width:0;border-right:.5px solid var(--bd);overflow-y:auto;padding:12px}
+.right-panel{width:340px;flex-shrink:0;background:var(--bg2);display:flex;flex-direction:column}
+.right-header{padding:14px 16px 10px;border-bottom:.5px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.right-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.ai-badge{font-size:9px;background:var(--purplebg);color:var(--purple);border:.5px solid rgba(139,92,246,.3);border-radius:20px;padding:2px 7px;letter-spacing:.05em}
+.right-body{flex:1;overflow-y:auto;padding:14px 16px}
+.ai-btn{width:100%;padding:13px;border-radius:var(--rs);border:none;background:linear-gradient(135deg,#4a4560,#3d4a5c);color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s;letter-spacing:.02em}
+.ai-btn:active{opacity:.8}
+.ai-btn:disabled{opacity:.5;cursor:not-allowed}
+.ai-placeholder{text-align:center;padding:40px 20px;color:var(--muted)}
+.ai-placeholder-icon{font-size:36px;margin-bottom:12px;opacity:.5}
+.ai-placeholder-text{font-size:13px;line-height:1.7}
+.ai-section{margin-bottom:14px;padding:12px 14px;background:var(--bg3);border-radius:var(--rs);border:.5px solid var(--bd)}
+.ai-section-title{font-size:10px;color:var(--purple);letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.ai-section-body{font-size:12px;color:var(--muted2);line-height:1.8}
+.ai-disclaimer{font-size:10px;color:var(--muted);padding:8px 10px;background:var(--bg);border-radius:6px;line-height:1.5;border:.5px solid var(--bd)}
+@media(max-width:600px){
+  .main-layout{flex-direction:column}
+  .right-panel{width:100%;border-right:none;border-top:.5px solid var(--bd)}
+  .left-panel{border-right:none}
+}
+
+/* ── 卡片 ── */
+.card{background:var(--bg2);border-radius:var(--r);border:.5px solid var(--bd);padding:14px 15px;margin-bottom:10px}
+.card-title{font-size:10px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-bottom:11px;display:flex;align-items:center;gap:6px}
+.card-title::before{content:'';width:3px;height:10px;border-radius:2px;background:var(--blue);display:inline-block}
+
+/* ── 價格區 ── */
+.stock-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.stock-code{font-size:11px;color:var(--muted);margin-bottom:3px}
+.stock-name{font-size:13px;font-weight:500;color:var(--muted2)}
+.price-big{font-size:36px;font-weight:800;line-height:1;letter-spacing:-1px;margin-bottom:8px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.chg-pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px;margin-bottom:12px}
+.up-pill{background:var(--upbg);color:var(--uptx)}
+.dn-pill{background:var(--dnbg);color:var(--dntx)}
+.rm-btn{font-size:11px;padding:4px 10px;border-radius:20px;background:var(--bg3);border:.5px solid var(--bd);color:var(--muted);cursor:pointer}
+.pre-badge{font-size:9px;background:var(--goldbg);color:var(--gold);border:.5px solid rgba(245,158,11,.3);padding:2px 7px;border-radius:10px;margin-left:6px}
+
+/* ── 4格數據 ── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-box{background:var(--bg3);border-radius:var(--rs);padding:9px 10px;border:.5px solid var(--bd)}
+.stat-label{font-size:9px;color:var(--muted);letter-spacing:.04em;margin-bottom:4px;text-transform:uppercase}
+.stat-val{font-size:13px;font-weight:600}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ── 均線標籤 ── */
+.ma-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px}
+.ma-tag{font-size:11px;padding:3px 9px;border-radius:20px;display:flex;align-items:center;gap:4px;font-weight:500}
+.ma-up{background:var(--upbg);color:var(--uptx)}
+.ma-dn{background:var(--dnbg);color:var(--dntx)}
+.ma-na{background:var(--bg3);color:var(--muted)}
+.ma-dot{width:5px;height:5px;border-radius:50%}
+
+/* ── 技術指標 ── */
+.tech-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tech-item{background:var(--bg3);border-radius:var(--rs);padding:11px 12px;border:.5px solid var(--bd)}
+.tech-label{font-size:10px;color:var(--muted);margin-bottom:5px;letter-spacing:.04em}
+.tech-val{font-size:18px;font-weight:700;margin-bottom:2px}
+.tech-desc{font-size:10px;padding:2px 7px;border-radius:10px;display:inline-block;font-weight:500}
+.desc-buy{background:var(--upbg);color:var(--uptx)}
+.desc-sell{background:var(--dnbg);color:var(--dntx)}
+.desc-mid{background:var(--bg4);color:var(--muted2)}
+
+/* ── 背離條 ── */
+.div-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.div-label{font-size:11px;color:var(--muted);width:72px;flex-shrink:0}
+.div-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;position:relative;overflow:hidden}
+.div-fill{height:6px;border-radius:3px;position:absolute;top:0}
+.div-val{font-size:12px;font-weight:600;width:52px;text-align:right}
+
+/* ── 籌碼 ── */
+.chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip-box{background:var(--bg3);border-radius:var(--rs);padding:11px 12px;border:.5px solid var(--bd)}
+.chip-name{font-size:10px;color:var(--muted);margin-bottom:5px;letter-spacing:.03em}
+.chip-val{font-size:17px;font-weight:700}
+.chip-bar{height:3px;border-radius:2px;margin-top:7px}
+.chip-note{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* ── 訊號 ── */
+.sig{border-radius:var(--rs);padding:10px 13px;margin-bottom:7px;border-left:3px solid;display:flex;align-items:flex-start;gap:10px}
+.sig:last-child{margin-bottom:0}
+.sig-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.sig-content .sig-title{font-size:12px;font-weight:600;margin-bottom:2px}
+.sig-content .sig-desc{font-size:11px;color:var(--muted2);line-height:1.5}
+.sbuy{background:var(--upbg);border-color:var(--up)}
+.ssell{background:var(--dnbg);border-color:var(--dn)}
+.swatch{background:var(--goldbg);border-color:var(--gold)}
+.sok{background:var(--bg3);border-color:var(--bd)}
+
+/* ── 走勢圖 ── */
+.chart-wrap{position:relative;width:100%;height:160px;margin-bottom:8px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.legend-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.legend-line{width:14px;height:2px;border-radius:1px}
+
+/* ── 新增表單 ── */
+.add-form{background:var(--bg2);border:.5px solid var(--bd2);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.add-form input{width:100%;background:var(--bg3);border:.5px solid var(--bd);border-radius:var(--rs);color:var(--text);font-size:14px;padding:10px 12px;margin-bottom:8px;outline:none;transition:border-color .2s}
+.add-form input::placeholder{color:var(--muted)}
+.add-form input:focus{border-color:var(--blue)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.btn-row{display:flex;gap:8px}
+.btn{flex:1;padding:11px;border-radius:var(--rs);border:.5px solid var(--bd);font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s}
+.btn:active{opacity:.7}
+.btn-red{background:var(--up);color:#fff;border-color:var(--up)}
+.btn-ghost{background:transparent;color:var(--muted)}
+.btn-wide{width:100%;margin-bottom:8px}
+.btn-retry{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* ── 載入/錯誤 ── */
+.loading{text-align:center;padding:40px 16px;color:var(--muted);font-size:13px}
+.spinner{width:28px;height:28px;border:2.5px solid var(--bg3);border-top-color:var(--up);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err-box{background:var(--upbg);border:.5px solid var(--up);border-radius:var(--rs);padding:12px 14px;font-size:12px;color:var(--uptx);margin-bottom:10px;line-height:1.6}
+.info-note{font-size:11px;color:var(--muted);margin-top:8px;padding:8px 10px;background:var(--bg);border-radius:6px;line-height:1.5;border:.5px solid var(--bd)}
+
+/* ── AI 預測（小版，在左側） ── */
+.pred-row{display:flex;gap:8px;margin-bottom:10px}
+.pred-item{flex:1;background:var(--bg3);border-radius:var(--rs);padding:10px 8px;text-align:center;border:.5px solid var(--bd)}
+.pred-pct{font-size:22px;font-weight:800}
+.pred-label{font-size:10px;color:var(--muted);margin-top:2px}
+.pred-bar{height:5px;border-radius:3px;overflow:hidden;display:flex;margin-bottom:8px}
+.pred-verdict{font-size:12px;font-weight:600;color:var(--purple);margin-bottom:3px}
+.pred-reason{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* ── 底部滑出面板（手機 AI 分析）── */
+.bottom-sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(4px)}
+.bottom-sheet-overlay.show{opacity:1;pointer-events:all}
+.bottom-sheet{position:fixed;bottom:0;left:0;right:0;max-height:85dvh;background:#242321;border-radius:20px 20px 0 0;z-index:201;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
+.bottom-sheet.show{transform:translateY(0)}
+.bs-handle{width:36px;height:4px;background:var(--bd2);border-radius:2px;margin:12px auto 0;flex-shrink:0}
+.bs-header{padding:14px 16px 12px;border-bottom:.5px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.bs-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.bs-close{width:30px;height:30px;border-radius:50%;background:var(--bg3);border:.5px solid var(--bd);color:var(--muted2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.bs-body{overflow-y:auto;padding:14px 16px 32px;-webkit-overflow-scrolling:touch}
+/* 電腦版隱藏底部面板，顯示右側面板 */
+@media(min-width:601px){
+  #bsOverlay,#bottomSheet{display:none!important}
+  .main-layout{flex-direction:row}
+  .right-panel{display:flex!important}
+  .ai-fab{display:none!important}
+}
+/* 手機版隱藏右側面板，顯示 FAB 按鈕 */
+@media(max-width:600px){
+  .right-panel{display:none!important}
+  .main-layout{flex-direction:column}
+  .left-panel{border-right:none;padding-bottom:80px}
+  .ai-fab{display:flex!important}
+}
+/* AI 浮動按鈕（手機用）*/
+.ai-fab{position:fixed;bottom:20px;right:16px;z-index:150;background:linear-gradient(135deg,#4a4560,#3d4a5c);color:#fff;border:none;border-radius:28px;padding:13px 20px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 20px rgba(99,102,241,.5);display:none;align-items:center;gap:8px;transition:transform .2s}
+.ai-fab:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+
+<!-- TopBar -->
+<div class="topbar">
+  <div class="logo">
+    <span class="logo-dot"></span>
+    <div>
+      <div class="logo-text">抱好抱滿</div>
+      <div class="logo-sub" id="ts">載入中…</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="ts-badge" id="mktBadge">⚫ 盤後</span>
+    <button onclick="openSponsor()" style="background:rgba(184,146,58,.15);border:.5px solid rgba(184,146,58,.3);border-radius:8px;color:#b8923a;font-size:12px;font-weight:600;padding:6px 11px;cursor:pointer;white-space:nowrap">☕ 贊助</button>
+    <button class="refresh-btn" id="refreshBtn" onclick="hardRefresh()" title="刷新">↻</button>
+  </div>
+</div>
+
+<!-- 指數列 -->
+<div class="idx-bar" id="idxBar">
+  <div class="idx-item"><div class="idx-name">🇹🇼 加權</div><div class="idx-price" id="taiexP">—</div><div class="idx-chg" id="taiexC">—</div></div>
+  <div class="idx-item"><div class="idx-name">🇹🇼 櫃買</div><div class="idx-price" id="otcP">—</div><div class="idx-chg" id="otcC">—</div></div>
+  <div class="idx-item"><div class="idx-name">🇺🇸 標普500</div><div class="idx-price" id="sp500P">—</div><div class="idx-chg" id="sp500C">—</div></div>
+  <div class="idx-item"><div class="idx-name">🇺🇸 那斯達克</div><div class="idx-price" id="nasdaqP">—</div><div class="idx-chg" id="nasdaqC">—</div></div>
+  <div class="idx-item"><div class="idx-name">🇺🇸 費城半導</div><div class="idx-price" id="soxP">—</div><div class="idx-chg" id="soxC">—</div></div>
+  <div class="idx-item" style="border-color:rgba(245,158,11,.2)"><div class="idx-name">😱 VIX恐慌</div><div class="idx-price" id="vixP">—</div><div class="idx-chg" id="vixC">—</div></div>
+</div>
+
+<!-- 股票分頁 -->
+<div class="stock-tabs" id="tabs"></div>
+
+<!-- 主體 -->
+<div class="main-layout">
+
+  <!-- 左側：股票資訊 -->
+  <div class="left-panel" id="leftPanel">
+    <div class="loading"><div class="spinner"></div>取得資料中…</div>
+  </div>
+
+  <!-- 右側：AI 分析 -->
+  <div class="right-panel">
+    <div class="right-header">
+      <div class="right-title">
+        ✨ AI 分析
+        <span class="ai-badge">SMART</span>
+      </div>
+    </div>
+    <div class="right-body" id="rightBody">
+      <button class="ai-btn" id="aiBtn" onclick="runAnalysis()">
+        🔍 分析這檔股票
+      </button>
+      <div class="ai-placeholder">
+        <div class="ai-placeholder-icon">🤖</div>
+        <div class="ai-placeholder-text">
+          點擊上方按鈕<br>AI 將根據技術指標、籌碼、均線<br>給出完整的投資參考分析
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+var stocks=(function(){try{return JSON.parse(localStorage.getItem('tw_v10'))||null;}catch(e){return null;}})()
+  ||[{code:'2330',name:'台積電',ah:null,al:null},{code:'2454',name:'聯發科',ah:null,al:null},{code:'2317',name:'鴻海',ah:null,al:null}];
+var cur=0,cache={},chipCache={},addOpen=false,chartInst=null;
+
+function save(){try{localStorage.setItem('tw_v10',JSON.stringify(stocks));}catch(e){}}
+function f(n,d){d=d||0;if(n==null||isNaN(n))return'—';return Number(n).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fs(n,d){d=d==null?1:d;if(n==null||isNaN(n))return'—';return(n>=0?'+':'')+Number(n).toFixed(d);}
+function pct(p,ma){return(!p||!ma)?null:(p-ma)/ma*100;}
+function gid(id){return document.getElementById(id);}
+async function apiFetch(path){var r=await fetch(path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+
+function isMarketOpen(){
+  var tw=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));
+  var h=tw.getHours(),m=tw.getMinutes(),day=tw.getDay();
+  if(day===0||day===6)return false;
+  return h*60+m>=540&&h*60+m<=810;
+}
+function updateMarketBadge(){
+  var b=gid('mktBadge');
+  if(b)b.textContent=isMarketOpen()?'🟢 盤中':'⚫ 盤後';
+}
+
+// ── 指數 ──
+async function fetchIndex(){
+  try{
+    var d=await apiFetch('/api/index_data');
+    var items=[
+      {data:d.taiex,pId:'taiexP',cId:'taiexC',tw:true},
+      {data:d.otc,  pId:'otcP',  cId:'otcC',  tw:true},
+      {data:d.sp500,pId:'sp500P',cId:'sp500C', tw:false},
+      {data:d.nasdaq,pId:'nasdaqP',cId:'nasdaqC',tw:false},
+      {data:d.sox,  pId:'soxP',  cId:'soxC',  tw:false},
+      {data:d.vix,  pId:'vixP',  cId:'vixC',  tw:false,isVix:true},
+    ];
+    items.forEach(function(it){
+      var item=it.data;if(!item||!item.price)return;
+      var pe=gid(it.pId),ce=gid(it.cId);if(!pe||!ce)return;
+      pe.textContent=Number(item.price).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
+      var up=item.change>=0;
+      ce.textContent=(up?'▲':' ▼')+Math.abs(item.changeP).toFixed(2)+'%';
+      ce.style.color=it.isVix?(up?'var(--dn)':'var(--up)'):(up?'var(--up)':'var(--dn)');
+    });
+  }catch(e){}
+}
+
+// ── 資料 ──
+async function fetchOne(s){
+  try{
+    var res=await Promise.all([apiFetch('/api/price?code='+s.code),apiFetch('/api/history?code='+s.code)]);
+    var p=res[0],h=res[1];
+    if(p.error)throw new Error(p.error);
+    if(p.name&&p.name!==s.code){s.name=p.name.slice(0,8);save();}
+    cache[s.code]=Object.assign({},p,h.error?{}:h);
+  }catch(e){cache[s.code]={err:e.message};}
+}
+async function fetchChip(s){try{var d=await apiFetch('/api/chip?code='+s.code);if(!d.error)chipCache[s.code]=d;}catch(e){}}
+// 除權息資料
+var exDivCache={};
+async function fetchExDiv(s){
+  try{
+    var d=await apiFetch('/api/exdividend?code='+s.code);
+    if(d)exDivCache[s.code]=d;
+  }catch(e){}
+}
+
+async function fetchPriceOnly(s){
+  try{
+    var p=await apiFetch('/api/price?code='+s.code);
+    if(!p.error&&cache[s.code]){
+      ['price','change','changeP','open','high','low','vol','isPremarket'].forEach(function(k){cache[s.code][k]=p[k];});
+    }
+  }catch(e){}
+}
+
+function setTs(t){var el=gid('ts');if(el)el.textContent=t;}
+async function doRefresh(){
+  setTs('更新中…');updateMarketBadge();
+  if(!stocks.length){renderLeft();return;}
+  await Promise.all([fetchOne(stocks[cur]),fetchChip(stocks[cur])]);
+  setTs('更新 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
+  renderLeft();
+}
+async function initAll(){
+  setTs('載入中…');updateMarketBadge();fetchIndex();
+  await Promise.all(stocks.map(function(s){return Promise.all([fetchOne(s),fetchChip(s),fetchExDiv(s)]);}));
+  setTs('更新 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
+  renderLeft();
+  return true;
+}
+
+// ── Tab ──
+function toggleAdd(){addOpen=!addOpen;renderLeft();if(addOpen)setTimeout(function(){var el=gid('acode');if(el)el.focus();},60);}
+async function doAdd(){
+  var code=((gid('acode')||{}).value||'').trim().replace(/\s/g,'');
+  var name=((gid('aname')||{}).value||'').trim()||code;
+  var ah=parseFloat((gid('aah')||{}).value)||null;
+  var al=parseFloat((gid('aal')||{}).value)||null;
+  if(!code){alert('請輸入台股代號');return;}
+  if(stocks.find(function(s){return s.code===code;})){alert('已在清單中');return;}
+  stocks.push({code:code,name:name,ah:ah,al:al});save();
+  addOpen=false;cur=stocks.length-1;buildTabs();
+  gid('leftPanel').innerHTML='<div class="loading"><div class="spinner"></div>取得資料中…</div>';
+  await Promise.all([fetchOne(stocks[cur]),fetchChip(stocks[cur])]);
+  renderLeft();
+}
+function doRemove(i){
+  if(!confirm('確定移除 '+stocks[i].name+' 嗎？'))return;
+  delete cache[stocks[i].code];delete chipCache[stocks[i].code];
+  stocks.splice(i,1);save();
+  if(cur>=stocks.length)cur=Math.max(0,stocks.length-1);
+  buildTabs();renderLeft();resetAI();
+}
+function buildTabs(){
+  gid('tabs').innerHTML=stocks.map(function(s,i){
+    return '<div class="stab'+(i===cur?' on':'')+'" onclick="pick('+i+')">'+s.name+'</div>';
+  }).join('')+'<div class="stab-add" onclick="toggleAdd()" title="新增股票">＋</div>';
+}
+function pick(i){cur=i;buildTabs();renderLeft();resetAI();}
+function resetAI(){
+  gid('rightBody').innerHTML='<button class="ai-btn" id="aiBtn" onclick="runAnalysis(false)">🔍 分析這檔股票</button><div class="ai-placeholder"><div class="ai-placeholder-icon">🤖</div><div class="ai-placeholder-text">點擊上方按鈕<br>AI 將根據技術指標、籌碼、均線<br>給出完整的投資參考分析</div></div>';
+}
+
+// ── 左側渲染 ──
+function renderLeft(){
+  buildTabs();
+  var el=gid('leftPanel');
+  var addH=addOpen?'<div class="add-form"><div class="search-wrap"><input id="acode" placeholder="輸入代號或名稱，如 2330 或 台積電" autocomplete="off" maxlength="10" oninput="onSearchInput(this.value)" onkeydown="onSearchKey(event)"/><div class="autocomplete-list" id="acList"></div></div><input id="aname" placeholder="自訂名稱（選填，留空自動帶入）" maxlength="8"/><div class="r2"><input id="aah" placeholder="警示高點（選填）" type="number" inputmode="decimal"/><input id="aal" placeholder="警示低點（選填）" type="number" inputmode="decimal"/></div><div class="btn-row"><button class="btn btn-red" onclick="doAdd()">加入追蹤</button><button class="btn btn-ghost" onclick="toggleAdd()">取消</button></div></div>':'';
+
+  if(!stocks.length){el.innerHTML=addH+'<div class="loading">點右上角 ＋ 新增台股代號</div>';return;}
+  var s=stocks[cur],d=cache[s.code],c=chipCache[s.code]||{};
+  if(!d){el.innerHTML=addH+'<div class="loading"><div class="spinner"></div>載入中…</div>';return;}
+  if(d.err){el.innerHTML=addH+'<div class="err-box">⚠ 無法取得 '+s.name+'('+s.code+') 的資料<br><small>'+d.err+'</small></div><button class="btn btn-retry btn-wide" onclick="doRefresh()">重新嘗試</button><button class="btn btn-ghost btn-wide" style="border:.5px solid var(--bd)" onclick="doRemove('+cur+')">移除此股票</button>';return;}
+
+  var up=(d.change||0)>=0;
+  var p5=pct(d.price,d.ma5),p20=pct(d.price,d.ma20),p60=pct(d.price,d.ma60),p120=pct(d.price,d.ma120);
+  var net=(c.foreign||0)+(c.trust||0)+(c.dealer||0);
+  var kk=d.k,dd=d.d_val,bb=d.bb,macd=d.macd;
+  var ai=calcAI(d,p5,p20,p60,p120,net);
+  var sigs=genSigs(d,s,c,p5,p20,p60,p120,net,macd,kk,dd,bb);
+
+  var h=addH;
+
+  // 股價卡
+  h+='<div class="card">';
+  h+='<div class="stock-header"><div><div class="stock-code">'+s.code+(d.market?' · '+d.market:'')+'</div><div class="stock-name">'+(d.name||s.name)+(d.isPremarket?'<span class="pre-badge">盤前/後</span>':'')+'</div></div><button class="rm-btn" onclick="doRemove('+cur+')">✕ 移除</button></div>';
+  h+='<div class="price-big '+(up?'up':'dn')+'">'+f(d.price)+'</div>';
+  h+='<div class="chg-pill '+(up?'up-pill':'dn-pill')+'">'+(up?'▲':'▼')+' '+fs(d.change,0)+' ('+fs(d.changeP)+'%)</div>';
+  h+='<div class="ma-tags">'+maTag('MA5',d.ma5,d.price,p5,'#60a5fa')+maTag('月線',d.ma20,d.price,p20,'#f03e3e')+maTag('季線',d.ma60,d.price,p60,'#fbbf24')+maTag('半年',d.ma120,d.price,p120,'#a78bfa')+'</div>';
+  h+='<div class="g4"><div class="stat-box"><div class="stat-label">開盤</div><div class="stat-val">'+f(d.open)+'</div></div><div class="stat-box"><div class="stat-label">最高</div><div class="stat-val '+(d.high===d.price?'up':'')+'">'+f(d.high)+'</div></div><div class="stat-box"><div class="stat-label">最低</div><div class="stat-val '+(d.low===d.price?'dn':'')+'">'+f(d.low)+'</div></div><div class="stat-box"><div class="stat-label">成交量</div><div class="stat-val" style="font-size:12px">'+(d.vol?Math.round(d.vol/1000)+'千張':'—')+'</div></div></div>';
+  if(s.ah||s.al)h+='<div class="info-note">⚡ 警示：'+(s.ah?'高點 '+s.ah+' 元':'')+(s.ah&&s.al?' ／ ':''+(s.al?'低點 '+s.al+' 元':''))+'</div>';
+  h+='</div>';
+
+  // AI 快速預測
+  h+='<div class="card">';
+  h+='<div class="card-title">AI 預測・未來一個月</div>';
+  h+='<div class="pred-row">';
+  h+='<div class="pred-item" style="border-color:rgba(240,62,62,.2)"><div class="pred-pct up">'+ai.up+'%</div><div class="pred-label">▲ 上漲機率</div></div>';
+  h+='<div class="pred-item"><div class="pred-pct" style="color:var(--muted2)">'+ai.flat+'%</div><div class="pred-label">— 持平機率</div></div>';
+  h+='<div class="pred-item" style="border-color:rgba(16,185,129,.2)"><div class="pred-pct dn">'+ai.dn+'%</div><div class="pred-label">▼ 下跌機率</div></div>';
+  h+='</div>';
+  h+='<div class="pred-bar"><div style="width:'+ai.up+'%;background:var(--up)"></div><div style="width:'+ai.flat+'%;background:var(--bg4)"></div><div style="width:'+ai.dn+'%;background:var(--dn)"></div></div>';
+  h+='<div class="pred-verdict">'+ai.verdict+'</div>';
+  h+='<div class="pred-reason">'+ai.reason+'</div>';
+  h+='<div style="font-size:10px;color:var(--muted);margin-top:6px">依技術指標統計推算，僅供參考</div>';
+  h+='</div>';
+
+  // 技術指標
+  h+='<div class="card"><div class="card-title">技術指標</div>';
+  h+='<div class="tech-grid">';
+  var rsiCol=d.rsi14>=70?'var(--up)':d.rsi14<=30?'var(--dn)':'var(--text)';
+  var rsiDesc=d.rsi14>=70?'超買':d.rsi14<=30?'超賣':'中性';
+  var rsiCls=d.rsi14>=70?'desc-buy':d.rsi14<=30?'desc-sell':'desc-mid';
+  h+='<div class="tech-item"><div class="tech-label">RSI(14) 動能指標</div><div class="tech-val" style="color:'+rsiCol+'">'+f(d.rsi14)+'</div><span class="tech-desc '+rsiCls+'">'+rsiDesc+'</span></div>';
+  var macdCls=macd>0?'desc-buy':macd<0?'desc-sell':'desc-mid';
+  h+='<div class="tech-item"><div class="tech-label">MACD 趨勢指標</div><div class="tech-val '+(macd>0?'up':macd<0?'dn':'')+'">'+( macd!=null?fs(macd):'—')+'</div><span class="tech-desc '+macdCls+'">'+(macd>0?'多頭':macd<0?'空頭':'—')+'</span></div>';
+  var kdSig=kk!=null?(kk>80?'超買':kk<20?'超賣':kk>dd?'偏多':'偏空'):'—';
+  var kdCls=kk>=80?'desc-buy':kk<=20?'desc-sell':'desc-mid';
+  h+='<div class="tech-item"><div class="tech-label">KD 隨機指標</div><div class="tech-val">'+(kk!=null?f(kk)+' / '+f(dd):'—')+'</div><span class="tech-desc '+kdCls+'">'+kdSig+'</span></div>';
+  var bbPos=bb?(d.price>bb.upper?'突破上軌':d.price<bb.lower?'跌破下軌':d.price>bb.mid?'上半段':'下半段'):'—';
+  var bbCls=bb?(d.price>bb.upper||d.price<bb.lower?'desc-buy':'desc-mid'):'desc-mid';
+  h+='<div class="tech-item"><div class="tech-label">布林通道 波動帶</div><div class="tech-val" style="font-size:14px">'+(bb?f(bb.lower)+' ~ '+f(bb.upper):'—')+'</div><span class="tech-desc '+bbCls+'">'+bbPos+'</span></div>';
+  h+='</div></div>';
+
+  // 均線圖
+  h+='<div class="card"><div class="card-title">均線走勢・背離幅度</div>';
+  h+='<div class="chart-legend"><span class="legend-item"><span class="legend-line" style="background:#f0f2f5"></span>收盤</span><span class="legend-item"><span class="legend-line" style="background:#60a5fa"></span>MA5</span><span class="legend-item"><span class="legend-line" style="background:#f03e3e"></span>MA20</span><span class="legend-item"><span class="legend-line" style="background:#fbbf24"></span>MA60</span><span class="legend-item"><span class="legend-line" style="background:#a78bfa"></span>MA120</span></div>';
+  h+='<div class="chart-wrap"><canvas id="pc">走勢</canvas></div>';
+  h+=divRow('月線 MA20',p20,'#f03e3e')+divRow('季線 MA60',p60,'#fbbf24')+divRow('半年 MA120',p120,'#a78bfa');
+  h+='</div>';
+
+  // 籌碼
+  var chipTitle='三大法人籌碼'+(c.note?' · '+c.note:'');
+  h+='<div class="card"><div class="card-title">'+chipTitle+'</div>';
+  h+='<div class="chip-grid">'+chipBox('外資',c.foreign,c.unit)+chipBox('投信',c.trust,c.unit)+chipBox('自營商',c.dealer,c.unit)+chipBox('合計淨額',isNaN(net)?null:net,c.unit)+'</div>';
+  if(c.foreign==null)h+='<div class="info-note" style="margin-top:8px">⏳ 籌碼資料於收盤後約15分鐘更新，目前顯示前一交易日資料</div>';
+  else if(c.date)h+='<div class="info-note" style="margin-top:8px">📅 資料日期：'+c.date.slice(0,4)+'/'+c.date.slice(4,6)+'/'+c.date.slice(6,8)+'</div>';
+  h+='</div>';
+
+  // 訊號
+  h+='<div class="card"><div class="card-title">買賣訊號・警示</div>';
+  h+=sigs.map(function(sg){
+    var icon=sg.t==='buy'?'🔴':sg.t==='sell'?'🟢':sg.t==='swatch'?'🟡':'⚪';
+    return'<div class="sig s'+sg.t+'"><div class="sig-icon">'+icon+'</div><div class="sig-content"><div class="sig-title">'+sg.title+'</div><div class="sig-desc">'+sg.desc+'</div></div></div>';
+  }).join('');
+  h+='</div>';
+
+  el.innerHTML=h;
+  drawChart(d);
+}
+
+// ── 輔助渲染函式 ──
+function maTag(lb,ma,price,p,color){
+  if(!ma||!price)return'<span class="ma-tag ma-na"><span class="ma-dot" style="background:'+color+'"></span>'+lb+' —</span>';
+  var u=price>=ma;
+  return'<span class="ma-tag '+(u?'ma-up':'ma-dn')+'"><span class="ma-dot" style="background:'+color+'"></span>'+lb+' '+f(ma)+(p!=null?' ('+fs(p,1)+'%)':'')+'</span>';
+}
+function divRow(lb,p,color){
+  if(p==null)return'<div class="div-row"><span class="div-label" style="color:'+color+'">'+lb+'</span><div class="div-track"></div><span class="div-val" style="color:var(--muted)">—</span></div>';
+  var abs=Math.min(Math.abs(p),25),w=(abs/25*46).toFixed(1),col=p>=0?'var(--up)':'var(--dn)',left=p>=0?'50%':'calc(50% - '+w+'%)';
+  return'<div class="div-row"><span class="div-label" style="color:'+color+'">'+lb+'</span><div class="div-track"><div class="div-fill" style="width:'+w+'%;background:'+col+';left:'+left+'"></div></div><span class="div-val '+(p>=0?'up':'dn')+'">'+fs(p,1)+'%</span></div>';
+}
+function chipBox(nm,val,unit){
+  unit=unit||'千張';
+  var ok=val!=null&&!isNaN(val),col=ok?(val>=0?'var(--up)':'var(--dn)'):'var(--muted)';
+  var bw=ok?Math.min(Math.abs(val)/50*100,100).toFixed(0):0,bc=ok&&val>=0?'var(--up)':'var(--dn)';
+  return'<div class="chip-box"><div class="chip-name">'+nm+'</div><div class="chip-val" style="color:'+col+'">'+(ok?fs(val)+unit:'—')+'</div>'+(ok?'<div class="chip-bar" style="width:'+bw+'%;background:'+bc+'"></div>':'')+'<div class="chip-note">今日買賣超</div></div>';
+}
+
+// ── 訊號生成 ──
+function genSigs(d,s,c,p5,p20,p60,p120,net,macd,kk,dd,bb){
+  var r=[];
+  if(s.ah&&d.price>=s.ah)r.push({t:'buy',title:'⚡ 觸及警示高點 '+s.ah+' 元',desc:'現價 '+f(d.price)+' 已達您設定的高點警示'});
+  if(s.al&&d.price<=s.al)r.push({t:'sell',title:'⚡ 觸及警示低點 '+s.al+' 元',desc:'現價 '+f(d.price)+' 已達您設定的低點警示'});
+  if(d.rsi14>=75)r.push({t:'buy',title:'RSI '+d.rsi14+' 嚴重超買，留意回調',desc:'RSI 超過 75，短線追高風險高，可能出現獲利了結賣壓'});
+  else if(d.rsi14>=70)r.push({t:'swatch',title:'RSI '+d.rsi14+' 進入超買區',desc:'動能偏強但需留意是否出現高點反轉'});
+  else if(d.rsi14<=25)r.push({t:'sell',title:'RSI '+d.rsi14+' 嚴重超賣，注意反彈',desc:'RSI 低於 25，短線超跌嚴重，技術反彈機率提升'});
+  else if(d.rsi14<=30)r.push({t:'sell',title:'RSI '+d.rsi14+' 進入超賣區',desc:'股價弱勢，但逢低可留意買進時機'});
+  if(macd!=null){
+    if(macd>0)r.push({t:'sell',title:'MACD 多頭排列（+'+macd+'）',desc:'短期均線高於長期均線，動能向上，趨勢偏多'});
+    else r.push({t:'buy',title:'MACD 空頭排列（'+macd+'）',desc:'短期均線低於長期均線，動能向下，趨勢偏空'});
+  }
+  if(kk!=null&&dd!=null){
+    if(kk<=20&&kk>dd)r.push({t:'sell',title:'KD 超賣區黃金交叉',desc:'K值('+Math.round(kk)+')在超賣區穿越D值('+Math.round(dd)+')，短線強力買入訊號'});
+    else if(kk>=80&&kk<dd)r.push({t:'buy',title:'KD 超買區死亡交叉',desc:'K值('+Math.round(kk)+')在超買區跌破D值('+Math.round(dd)+')，短線強力賣出訊號'});
+  }
+  if(bb){
+    if(d.price>bb.upper)r.push({t:'swatch',title:'突破布林上軌 '+f(bb.upper),desc:'股價進入強勢區，但需注意過熱後的回落風險'});
+    else if(d.price<bb.lower)r.push({t:'swatch',title:'跌破布林下軌 '+f(bb.lower),desc:'股價超跌，布林下軌具支撐，留意技術反彈機會'});
+  }
+  if(p60!=null&&p60<-8)r.push({t:'buy',title:'跌破季線，偏離 '+fs(p60,1)+'%',desc:'股價低於60日均線，中線趨勢偏弱，謹慎操作'});
+  if(p120!=null&&p120<-12)r.push({t:'buy',title:'跌破半年線，偏離 '+fs(p120,1)+'%',desc:'長線趨勢轉空，風險偏高，建議等待止跌訊號'});
+  if(c.foreign!=null&&Math.abs(net)>=1){
+    if(net>0)r.push({t:'sell',title:'三大法人今日合買 '+fs(net)+' 千張',desc:'外資、投信、自營商同步買超，法人看多，籌碼集中'});
+    else r.push({t:'buy',title:'三大法人今日合賣 '+fs(net)+' 千張',desc:'法人同步賣超，籌碼外流，需留意後續走勢'});
+  }
+  if(!r.length)r.push({t:'sok',title:'目前無明顯買賣訊號',desc:'技術面與籌碼面均無重大異常，可繼續觀察'});
+  return r;
+}
+
+// ── AI 預測 ──
+function calcAI(d,p5,p20,p60,p120,net){
+  var score=0,reasons=[];
+  var rsi=d.rsi14,macd=d.macd,k=d.k,dv=d.d_val,bb=d.bb;
+  if(rsi!=null){if(rsi<=25){score+=3;reasons.push('RSI嚴重超賣');}else if(rsi<=35){score+=2;reasons.push('RSI超賣');}else if(rsi<=45){score+=1;}else if(rsi>=75){score-=3;reasons.push('RSI嚴重超買');}else if(rsi>=65){score-=2;reasons.push('RSI超買');}else if(rsi>=55){score-=1;}}
+  if(macd!=null){if(macd>0){score+=2;reasons.push('MACD多頭');}else{score-=2;reasons.push('MACD空頭');}}
+  if(k!=null&&dv!=null){if(k<=20&&k>dv){score+=3;reasons.push('KD黃金叉');}else if(k<=20){score+=2;}else if(k>=80&&k<dv){score-=3;reasons.push('KD死亡叉');}else if(k>=80){score-=2;}else if(k>dv){score+=1;}else{score-=1;}}
+  if(p120!=null){if(p120>0){score+=2;}else if(p120<-12){score-=3;reasons.push('跌破半年線');}else{score-=1;}}
+  if(p60!=null){if(p60>0){score+=1.5;}else if(p60<-8){score-=2;reasons.push('跌破季線');}else{score-=1;}}
+  if(bb&&d.price){if(d.price<bb.lower){score+=3;reasons.push('跌破布林下軌');}else if(d.price>bb.upper){score-=1.5;}}
+  if(!isNaN(net)){if(net>5){score+=3;reasons.push('法人大買');}else if(net>1){score+=1.5;}else if(net<-5){score-=3;reasons.push('法人大賣');}else if(net<-1){score-=1.5;}}
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  var up=Math.round(clamp(50+score*3,8,85)),dn=Math.round(clamp(50-score*3,8,85));
+  var flat=Math.max(3,100-up-dn),total=up+flat+dn;
+  up=Math.round(up/total*100);dn=Math.round(dn/total*100);flat=100-up-dn;
+  var verdict=score>=5?'📈 強烈偏多':score>=2?'📊 溫和偏多':score<=-5?'📉 強烈偏空':score<=-2?'📊 溫和偏空':'➡ 多空拉鋸';
+  var reason=reasons.length?'主要依據：'+reasons.slice(0,3).join('、'):'各指標目前無明顯偏向';
+  return{up:up,flat:flat,dn:dn,verdict:verdict,reason:reason,score:score};
+}
+
+// ── AI 分析（右側）──
+function runAnalysis(isMobile){
+  var s=stocks[cur],d=cache[s.code],c=chipCache[s.code]||{};
+  if(!d||d.err)return;
+  var rb=isMobile?gid('bsBody'):gid('rightBody');if(!rb)return;
+
+  var p20=d.ma20?Math.round((d.price-d.ma20)/d.ma20*1000)/10:null;
+  var p60=d.ma60?Math.round((d.price-d.ma60)/d.ma60*1000)/10:null;
+  var p120=d.ma120?Math.round((d.price-d.ma120)/d.ma120*1000)/10:null;
+  var net=(c.foreign||0)+(c.trust||0)+(c.dealer||0);
+  var rsi=d.rsi14,macd=d.macd,k=d.k,dv=d.d_val,bb=d.bb;
+  var name=d.name||s.name;
+
+  // 技術面
+  var tech=[];
+  if(rsi!=null){if(rsi>=75)tech.push('RSI高達'+rsi+'，動能嚴重過熱，短線追高風險極大。');else if(rsi>=60)tech.push('RSI '+rsi+'，強勢偏高區，多頭動能仍在，但需留意高檔震盪。');else if(rsi<=25)tech.push('RSI僅'+rsi+'，嚴重超賣，短線反彈動能蓄積，逢低買盤可能進場。');else if(rsi<=40)tech.push('RSI '+rsi+'，弱勢偏低區，賣壓尚未消化。');else tech.push('RSI '+rsi+'，中性區間，多空力道相當。');}
+  if(macd!=null){if(macd>0)tech.push('MACD正值('+macd+')，EMA12站上EMA26，短期趨勢偏多。');else tech.push('MACD負值('+macd+')，EMA12跌破EMA26，短期趨勢偏空。');}
+  if(k!=null&&dv!=null){if(k<=20&&k>dv)tech.push('KD在超賣區出現黃金交叉（K='+Math.round(k)+'），為短線強力買入訊號。');else if(k>=80&&k<dv)tech.push('KD在超買區出現死亡交叉（K='+Math.round(k)+'），為短線強力賣出訊號。');else if(k>=80)tech.push('KD='+Math.round(k)+'進入超買，需警惕死亡交叉。');else if(k<=20)tech.push('KD='+Math.round(k)+'進入超賣，靜待黃金交叉確認。');}
+  if(bb){if(d.price>bb.upper)tech.push('突破布林上軌('+bb.upper+')，強勢但留意過熱。');else if(d.price<bb.lower)tech.push('跌破布林下軌('+bb.lower+')，超跌訊號，留意反彈機會。');else if(bb.bw<5)tech.push('布林帶收窄(±'+bb.bw+'%)，即將出現方向性突破。');}
+
+  // 均線
+  var maLine=[];
+  if(p120!=null){if(p120>0)maLine.push('站上半年線(+'+p120+'%)，長線趨勢健康向上。');else maLine.push('跌破半年線('+p120+'%)，長線趨勢轉弱。');}
+  if(p60!=null){if(p60>0)maLine.push('站上季線(+'+p60+'%)，中線多頭格局維持。');else maLine.push('跌破季線('+p60+'%)，中線趨勢偏空。');}
+
+  // 籌碼
+  var chip=[];
+  if(c.foreign!=null){if(net>3)chip.push('三大法人合計買超'+net.toFixed(1)+'千張，籌碼集中，法人看多明確。');else if(net<-3)chip.push('三大法人合計賣超'+Math.abs(net).toFixed(1)+'千張，籌碼外流，法人態度保守。');else chip.push('三大法人買賣持平，等待方向明朗。');}
+  else chip.push('籌碼資料更新中，收盤後可確認法人動向。');
+
+  // 多空計分
+  var bull=0,bear=0;
+  if(rsi<=35)bull++;else if(rsi>=70)bear++;
+  if(macd>0)bull++;else if(macd<0)bear++;
+  if(k!=null&&dv!=null){if(k>dv)bull++;else bear++;}
+  if(p20!=null){if(p20>0)bull++;else bear++;}
+  if(net>1)bull++;else if(net<-1)bear++;
+
+  // 短線
+  var shortTerm='';
+  if(bull>=4){var sup=bb?bb.lower:(d.ma20||Math.round(d.price*0.95));shortTerm='多項指標偏多（'+bull+'多/'+bear+'空），短線有機會延續漲勢。下方關鍵支撐：'+f(sup)+'元，守穩則可持股。';}
+  else if(bear>=4){var res=bb?bb.upper:(d.ma20||Math.round(d.price*1.05));shortTerm='空方指標偏多（'+bear+'空/'+bull+'多），短線壓力偏重。上方阻力：'+f(res)+'元，建議觀望或輕倉。';}
+  else shortTerm='多空訊號混雜（'+bull+'多/'+bear+'空），方向不明。建議等待均線或籌碼進一步確認後再行動。';
+
+  // 中線
+  var midTerm='';
+  if((p60!=null&&p60>0)&&(p120!=null&&p120>0)&&macd>0)midTerm='均線多頭排列，季線與半年線均在股價下方支撐，中線趨勢向上。只要不跌破季線('+f(d.ma60)+')，多頭格局維持。';
+  else if((p60!=null&&p60<-5)&&macd<0)midTerm='均線空頭排列，季線壓制股價，中線趨勢偏空。需收復季線('+f(d.ma60)+')才能重拾動能。';
+  else midTerm='多空訊號混雜，股價在主要均線附近整理。守穩月線('+f(d.ma20)+')偏多，失守偏空，關注量能變化。';
+
+  // 操作建議
+  var advice='';
+  if(bull>=4){var sl=bb?bb.lower:Math.round(d.price*0.93),tp=Math.round(d.price*1.08);advice='可考慮分批買進。停損設在 '+f(sl)+' 元以下，目標價 '+f(tp)+' 元。量能需配合，縮量則謹慎追價。';}
+  else if(bear>=4){advice='建議觀望或酌量減碼，等待技術面好轉。若反彈至均線附近可考慮逢高調節，耐心等待底部確認再進場。';}
+  else advice='多空不明，以觀望為主。可設定警示價位，待方向突破再行動，避免在盤整區間頻繁進出增加成本。';
+
+  var sections=[
+    {icon:'📊',title:'技術面解讀',content:tech.join('')},
+    {icon:'📈',title:'均線位置',content:maLine.join('')},
+    {icon:'💰',title:'籌碼動向',content:chip.join('')},
+    {icon:'⚡',title:'短線研判（3-5天）',content:shortTerm},
+    {icon:'🎯',title:'中線研判（1個月）',content:midTerm},
+    {icon:'✅',title:'操作建議',content:advice},
+  ];
+
+  var html='<button class="ai-btn" id="aiBtn" onclick="runAnalysis('+(isMobile?'true':'false')+')">🔄 重新分析</button>';
+  html+='<div style="margin-bottom:10px;padding:10px 12px;background:var(--bg3);border-radius:var(--rs);border:.5px solid var(--bd)">';
+  html+='<div style="font-size:11px;color:var(--muted);margin-bottom:4px">分析標的</div>';
+  html+='<div style="font-size:14px;font-weight:600">'+s.code+' '+name+'</div>';
+  html+='<div style="font-size:12px;color:var(--muted2);margin-top:2px">現價 '+f(d.price)+' 元・'+(d.change>=0?'<span style="color:var(--up)">▲ +'+d.change+'('+d.changeP+'%)</span>':'<span style="color:var(--dn)">▼ '+d.change+'('+d.changeP+'%)</span>')+'</div>';
+  html+='</div>';
+  sections.forEach(function(sec){
+    if(!sec.content)return;
+    html+='<div class="ai-section"><div class="ai-section-title">'+sec.icon+' '+sec.title+'</div><div class="ai-section-body">'+sec.content+'</div></div>';
+  });
+  html+='<div class="ai-disclaimer">⚠ 本分析由系統根據技術指標自動生成，僅供投資參考，不構成投資建議。投資有風險，請獨立判斷，自負盈虧。</div>';
+  rb.innerHTML=html;
+}
+
+// ── 圖表 ──
+function drawChart(d){
+  var hist=d.hist||[];if(hist.length<2)return;
+  var ctx=document.getElementById('pc');if(!ctx)return;
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  chartInst=new Chart(ctx,{type:'line',data:{
+    labels:hist.map(function(_,i){return'D'+(i-hist.length+1);}),
+    datasets:[
+      {label:'收盤',data:hist,borderColor:'#f0f2f5',borderWidth:2,pointRadius:0,tension:.3},
+      {label:'MA5',data:hist.map(function(){return d.ma5;}),borderColor:'#60a5fa',borderWidth:1.5,borderDash:[2,2],pointRadius:0},
+      {label:'MA20',data:hist.map(function(){return d.ma20;}),borderColor:'#f03e3e',borderWidth:1.5,borderDash:[4,3],pointRadius:0},
+      {label:'MA60',data:hist.map(function(){return d.ma60;}),borderColor:'#fbbf24',borderWidth:1.5,borderDash:[5,3],pointRadius:0},
+      {label:'MA120',data:hist.map(function(){return d.ma120;}),borderColor:'#a78bfa',borderWidth:1.5,borderDash:[2,4],pointRadius:0},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,backgroundColor:'#12151f',titleColor:'#6b7280',bodyColor:'#f0f2f5',borderColor:'rgba(255,255,255,.1)',borderWidth:1}},
+      scales:{x:{ticks:{maxTicksLimit:5,color:'#6b7280',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#6b7280',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}
+  });
+}
+
+function openSponsor(){
+  var o=document.getElementById('sponsorOverlay'),s=document.getElementById('sponsorSheet');
+  if(o&&s){o.classList.add('show');s.classList.add('show');document.body.style.overflow='hidden';}
+}
+function closeSponsor(){
+  var o=document.getElementById('sponsorOverlay'),s=document.getElementById('sponsorSheet');
+  if(o&&s){o.classList.remove('show');s.classList.remove('show');}
+  document.body.style.overflow='';
+}
+function openBS(){
+  // 先執行分析，再打開面板
+  runAnalysis(true);
+  var o=document.getElementById('bsOverlay'),s=document.getElementById('bottomSheet');
+  if(o&&s){
+    o.classList.add('show');s.classList.add('show');
+    document.body.style.overflow='hidden';
+  }
+}
+function closeBS(){
+  var o=document.getElementById('bsOverlay'),s=document.getElementById('bottomSheet');
+  if(o&&s){o.classList.remove('show');s.classList.remove('show');}
+  document.body.style.overflow='';
+}
+// 支援手機向下滑關閉
+(function(){
+  var startY=0;
+  document.addEventListener('touchstart',function(e){if(e.target.closest('#bottomSheet'))startY=e.touches[0].clientY;});
+  document.addEventListener('touchend',function(e){
+    if(!e.target.closest('#bottomSheet'))return;
+    var dy=e.changedTouches[0].clientY-startY;
+    if(dy>80)closeBS();
+  });
+})();
+
+// 強制重新整理
+function hardRefresh(){
+  var btn=gid('refreshBtn');
+  if(btn){btn.style.animation='spin .5s linear';setTimeout(function(){btn.style.animation='';},500);}
+  // 更新所有股票資料
+  setTs('更新中…');updateMarketBadge();
+  fetchIndex();
+  Promise.all(stocks.map(function(s){return Promise.all([fetchOne(s),fetchChip(s)]);}))
+    .then(function(){
+      setTs('更新 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
+      renderLeft();
+      startCountdown();
+    });
+}
+
+// 倒數計時顯示（幾分後自動更新）
+var countdownTimer=null;
+function startCountdown(){
+  clearInterval(countdownTimer);
+  var next=300; // 5分鐘
+  countdownTimer=setInterval(function(){
+    next--;
+    if(next<=0){next=300;hardRefresh();}
+    var min=Math.floor(next/60),sec=next%60;
+    var badge=gid('mktBadge');
+    if(badge){
+      var mkt=isMarketOpen()?'🟢 盤中':'⚫ 盤後';
+      badge.textContent=mkt+' · '+min+':'+(sec<10?'0':'')+sec;
+    }
+  },1000);
+}
+
+buildTabs();
+initAll().then(function(){startCountdown();});
+// 盤中每60秒更新即時股價
+setInterval(function(){
+  if(isMarketOpen()&&stocks.length){
+    fetchPriceOnly(stocks[cur]).then(function(){renderLeft();});
+  }
+},60*1000);
+</script>
+
+<!-- 贊助底部面板 -->
+<div class="bottom-sheet-overlay" id="sponsorOverlay" onclick="closeSponsor()"></div>
+<div class="bottom-sheet" id="sponsorSheet">
+  <div class="bs-handle"></div>
+  <div class="bs-header">
+    <div class="bs-title">☕ 支持抱好抱滿</div>
+    <button class="bs-close" onclick="closeSponsor()">✕</button>
+  </div>
+  <div class="bs-body">
+    <div style="text-align:center;padding:8px 0 20px">
+      <div style="font-size:32px;margin-bottom:8px">🙏</div>
+      <div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">請我喝杯咖啡</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7">我是台中的裝潢老闆，股市小白一枚<br>做了這個免費工具，希望對大家有幫助</div>
+    </div>
+    <div style="background:var(--bg3);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;border:.5px solid rgba(245,158,11,.2)">
+      <div style="font-size:11px;color:var(--gold);font-weight:600;letter-spacing:.05em;margin-bottom:10px">💛 每一筆贊助的分配</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div style="width:70%;height:8px;background:#e8523a;border-radius:4px"></div>
+        <div style="font-size:12px;color:var(--text)"><b>70%</b> 捐給蘋果基金會</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:30%;height:8px;background:var(--bg4);border-radius:4px;border:.5px solid var(--bd2)"></div>
+        <div style="font-size:12px;color:var(--muted)"><b>30%</b> 網站維運費用</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">蘋果基金會專注於保護受虐兒童，每一分贊助都有意義 🍎</div>
+    </div>
+    <a href="https://portaly.cc/baohaobaoman/support" target="_blank" style="display:block;width:100%;padding:14px;border-radius:var(--rs);background:#b8923a;color:#fff;text-align:center;font-size:15px;font-weight:700;text-decoration:none;margin-bottom:10px;letter-spacing:.02em">
+      💛 前往贊助頁面
+    </a>
+    <div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.7">支援信用卡・LINE Pay・街口支付<br>台灣本地平台，安全便利<br>平台抽成 6-12%，其餘全數到帳</div>
+    <div style="margin-top:16px;padding:12px;background:var(--bg3);border-radius:var(--rs);border:.5px solid var(--bd)">
+      <div style="font-size:11px;color:var(--gold);font-weight:600;margin-bottom:8px">📊 透明帳本（每月更新）</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.8">
+        本月收到贊助：<span style="color:var(--text)">持續統計中</span><br>
+        已捐出給蘋果基金會：<span style="color:var(--text)">持續統計中</span><br>
+        累計捐款總額：<span style="color:var(--text)">持續統計中</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:8px">每月月底公布捐款收據，歡迎監督 🔍</div>
+    </div>
+  </div>
+</div>
+
+<!-- 底部面板（手機 AI 分析）-->
+<div class="bottom-sheet-overlay" id="bsOverlay" onclick="closeBS()"></div>
+<div class="bottom-sheet" id="bottomSheet">
+  <div class="bs-handle"></div>
+  <div class="bs-header">
+    <div class="bs-title">✨ AI 分析 <span class="ai-badge">SMART</span></div>
+    <button class="bs-close" onclick="closeBS()">✕</button>
+  </div>
+  <div class="bs-body" id="bsBody">
+    <div class="ai-placeholder">
+      <div class="ai-placeholder-icon">🤖</div>
+      <div class="ai-placeholder-text">分析中…</div>
+    </div>
+  </div>
+</div>
+
+<!-- 手機浮動按鈕 -->
+<button class="ai-fab" id="aiFab" onclick="openBS()">🔍 AI 分析</button>
+
+</body>
+</html>
